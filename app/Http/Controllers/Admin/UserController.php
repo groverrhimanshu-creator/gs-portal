@@ -1,0 +1,193 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Mail\CredentialsMail;
+use App\Models\User;
+use App\Services\BalanceService;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+use InvalidArgumentException;
+
+class UserController extends Controller
+{
+    public const COUNTRIES = ['CA' => 'Canada', 'US' => 'USA', 'GB' => 'UK', 'AU' => 'Australia', 'IN' => 'India'];
+
+    public const TIMEZONES = [
+        'America/Toronto' => 'Toronto (Eastern)',
+        'America/Vancouver' => 'Vancouver (Pacific)',
+        'America/Edmonton' => 'Edmonton (Mountain)',
+        'America/Winnipeg' => 'Winnipeg (Central)',
+        'America/Halifax' => 'Halifax (Atlantic)',
+        'America/New_York' => 'New York (Eastern)',
+        'America/Chicago' => 'Chicago (Central)',
+        'America/Denver' => 'Denver (Mountain)',
+        'America/Los_Angeles' => 'Los Angeles (Pacific)',
+        'Europe/London' => 'London',
+        'Australia/Sydney' => 'Sydney',
+        'Australia/Melbourne' => 'Melbourne',
+        'Australia/Perth' => 'Perth',
+        'Asia/Kolkata' => 'India (IST)',
+    ];
+
+    public function index(Request $request)
+    {
+        $tab = $request->query('tab') === 'teachers' ? 'teachers' : 'students';
+        $q = trim((string) $request->query('q', ''));
+
+        $users = User::query()
+            ->where('role', $tab === 'teachers' ? User::ROLE_TEACHER : User::ROLE_STUDENT)
+            ->when($q !== '', fn ($query) => $query->where(
+                fn ($w) => $w->where('name', 'like', "%{$q}%")->orWhere('email', 'like', "%{$q}%")
+            ))
+            ->with('teacher')
+            ->orderBy('name')
+            ->paginate(20)
+            ->withQueryString();
+
+        return view('admin.users.index', [
+            'users' => $users,
+            'tab' => $tab,
+            'q' => $q,
+            'counts' => [
+                'students' => User::where('role', User::ROLE_STUDENT)->count(),
+                'teachers' => User::where('role', User::ROLE_TEACHER)->count(),
+            ],
+        ]);
+    }
+
+    public function create(Request $request)
+    {
+        $role = $request->query('role') === 'teacher' ? User::ROLE_TEACHER : User::ROLE_STUDENT;
+
+        return view('admin.users.create', $this->formData(new User(['role' => $role]), $role));
+    }
+
+    public function store(Request $request, BalanceService $balance): RedirectResponse
+    {
+        $data = $this->validated($request, null);
+        $role = $data['role'];
+        $password = Str::random(10);
+
+        $user = User::create([
+            ...collect($data)->except(['opening_classes', 'send_email'])->filter(fn ($v) => $v !== null)->all(),
+            'password' => $password,
+            'email_verified_at' => now(),
+            'is_active' => true,
+        ]);
+
+        if ($role === User::ROLE_STUDENT && (int) ($data['opening_classes'] ?? 0) > 0) {
+            $balance->adjust($user, (int) $data['opening_classes'], 'opening', 'Opening classes', $request->user()->id);
+        }
+
+        if ($request->boolean('send_email', true)) {
+            Mail::to($user->email)->send(new CredentialsMail($user, $password));
+        }
+
+        return redirect()
+            ->route('admin.users.index', ['tab' => $role === User::ROLE_TEACHER ? 'teachers' : 'students'])
+            ->with('status', ucfirst($role) . ' added. Login ID: ' . $user->email . ' · Temporary password: ' . $password);
+    }
+
+    public function edit(User $user)
+    {
+        abort_if($user->isAdmin(), 404);
+
+        return view('admin.users.edit', $this->formData($user, $user->role) + [
+            'entries' => $user->balanceEntries()->with('creator')->limit(25)->get(),
+        ]);
+    }
+
+    public function update(Request $request, User $user): RedirectResponse
+    {
+        abort_if($user->isAdmin(), 404);
+
+        $data = $this->validated($request, $user);
+        unset($data['opening_classes'], $data['send_email'], $data['role']);
+        $user->update(array_filter($data, fn ($v, $k) => $v !== null || $k === 'teacher_id', ARRAY_FILTER_USE_BOTH));
+
+        return redirect()->route('admin.users.edit', $user)->with('status', 'Saved.');
+    }
+
+    public function payment(Request $request, User $user, BalanceService $balance): RedirectResponse
+    {
+        abort_unless($user->isStudent(), 404);
+
+        $input = $request->validate([
+            'amount' => ['required', 'numeric', 'min:0.01'],
+            'method' => ['required', Rule::in(['Bank transfer', 'Interac e-Transfer', 'Cash', 'UPI', 'Other'])],
+            'note' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        try {
+            $result = $balance->recordPayment(
+                $user, (float) $input['amount'], $input['method'], $input['note'] ?? null, $request->user()->id
+            );
+        } catch (InvalidArgumentException $e) {
+            return back()->withErrors(['amount' => $e->getMessage()])->withInput();
+        }
+
+        $msg = "Payment recorded. {$result['classes']} classes added. {$user->name} can join classes now.";
+        if ($result['leftover'] > 0) {
+            $msg .= ' ' . $user->currency . ' ' . number_format($result['leftover'], 2) . ' kept as credit.';
+        }
+
+        return back()->with('status', $msg);
+    }
+
+    public function resetPassword(Request $request, User $user): RedirectResponse
+    {
+        abort_if($user->isAdmin(), 404);
+
+        $password = Str::random(10);
+        $user->update(['password' => $password]);
+        Mail::to($user->email)->send(new CredentialsMail($user, $password));
+
+        return back()->with('status', 'New password emailed. Temporary password: ' . $password);
+    }
+
+    public function toggle(User $user): RedirectResponse
+    {
+        abort_if($user->isAdmin(), 404);
+        $user->update(['is_active' => !$user->is_active]);
+
+        return back()->with('status', $user->name . ($user->is_active ? ' is active again.' : ' has been deactivated.'));
+    }
+
+    private function formData(User $user, string $role): array
+    {
+        return [
+            'user' => $user,
+            'role' => $role,
+            'teachers' => User::where('role', User::ROLE_TEACHER)->where('is_active', true)->orderBy('name')->get(),
+            'timezones' => self::TIMEZONES,
+            'countries' => self::COUNTRIES,
+        ];
+    }
+
+    private function validated(Request $request, ?User $existing): array
+    {
+        $role = $existing?->role ?? $request->input('role');
+        $isStudent = $role === User::ROLE_STUDENT;
+
+        return $request->validate([
+            'role' => [$existing ? 'nullable' : 'required', Rule::in([User::ROLE_STUDENT, User::ROLE_TEACHER])],
+            'name' => ['required', 'string', 'max:120'],
+            'email' => ['required', 'email', 'max:190', Rule::unique('users', 'email')->ignore($existing?->id)],
+            'phone' => ['nullable', 'string', 'max:30'],
+            'timezone' => ['required', Rule::in(array_keys(self::TIMEZONES))],
+            'country' => [$isStudent ? 'required' : 'nullable', Rule::in(array_keys(self::COUNTRIES))],
+            'grade' => ['nullable', 'string', 'max:20'],
+            'subjects' => ['nullable', 'string', 'max:190'],
+            'currency' => [$isStudent ? 'required' : 'nullable', Rule::in(['USD', 'CAD', 'INR'])],
+            'price_per_class' => [$isStudent ? 'required' : 'nullable', 'numeric', 'min:0.01', 'max:100000'],
+            'teacher_id' => ['nullable', Rule::exists('users', 'id')->where('role', User::ROLE_TEACHER)],
+            'opening_classes' => ['nullable', 'integer', 'min:0', 'max:1000'],
+            'send_email' => ['nullable', 'boolean'],
+        ]);
+    }
+}
