@@ -59,15 +59,43 @@
       document.querySelectorAll('form[data-confirmed]').forEach(function (f) { delete f.dataset.confirmed; });
     });
 
-    // 4) Mobile menu.
+    // 4) Menu: on desktop the button collapses the sidebar to an icon rail, on phones it slides the menu in.
+    var root = document.documentElement;
     var btn = document.getElementById('menuBtn'), scrim = document.getElementById('scrim');
+    var isDesktop = function () { return window.innerWidth >= 900; };
     function setNav(open) {
       document.body.classList.toggle('nav-open', open);
       if (btn) btn.setAttribute('aria-expanded', open ? 'true' : 'false');
     }
-    if (btn) btn.addEventListener('click', function () { setNav(!document.body.classList.contains('nav-open')); });
+    function setCollapsed(on) {
+      root.classList.toggle('side-collapsed', on);
+      try { localStorage.setItem('ls_side', on ? '1' : '0'); } catch (e) {}
+      if (btn) btn.setAttribute('aria-expanded', on ? 'false' : 'true');
+    }
+    if (btn) {
+      btn.setAttribute('aria-expanded', isDesktop() ? (root.classList.contains('side-collapsed') ? 'false' : 'true') : 'false');
+      btn.addEventListener('click', function () {
+        if (isDesktop()) setCollapsed(!root.classList.contains('side-collapsed'));
+        else setNav(!document.body.classList.contains('nav-open'));
+      });
+    }
     if (scrim) scrim.addEventListener('click', function () { setNav(false); });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') setNav(false); });
-    document.querySelectorAll('.side a.nav').forEach(function (a) { a.addEventListener('click', function () { setNav(false); }); });
+    document.querySelectorAll('.side a').forEach(function (a) { a.addEventListener('click', function () { setNav(false); }); });
+    window.addEventListener('resize', function () { if (isDesktop()) setNav(false); });
+
+    // 5) Expandable groups. In the collapsed rail a group icon first widens the sidebar.
+    document.querySelectorAll('.grp-btn').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var grp = b.parentElement;
+        if (isDesktop() && root.classList.contains('side-collapsed')) {
+          setCollapsed(false);
+          grp.classList.add('open');
+        } else {
+          grp.classList.toggle('open');
+        }
+        b.setAttribute('aria-expanded', grp.classList.contains('open') ? 'true' : 'false');
+      });
+    });
   });
 })();

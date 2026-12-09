@@ -2,25 +2,37 @@
     $title = $attributes->get('title');
     $subtitle = $attributes->get('subtitle');
     $u = auth()->user();
+    $onUsers = request()->routeIs('admin.users.*');
+    $teacherTab = request('tab') === 'teachers' || request('role') === 'teacher' || (request()->routeIs('admin.users.edit') && optional(request()->route('user'))->role === 'teacher');
     $nav = match ($u->role) {
         'admin' => [
-            ['Dashboard', 'home', route('admin.dashboard'), request()->routeIs('admin.dashboard')],
-            ['Students & teachers', 'users', route('admin.users.index'), request()->routeIs('admin.users.*')],
-            ['Schedule', 'calendar', route('admin.schedule.index'), request()->routeIs('admin.schedule.*')],
-            ['Homework', 'book', route('admin.homework.index'), request()->routeIs('admin.homework.*')],
-            ['Payments', 'card', route('admin.payments.index'), request()->routeIs('admin.payments.*')],
-            ['Reports', 'chart', route('admin.reports.index'), request()->routeIs('admin.reports.*')],
+            ['label' => 'Dashboard', 'icon' => 'home', 'href' => route('admin.dashboard'), 'on' => request()->routeIs('admin.dashboard')],
+            ['label' => 'People', 'icon' => 'users', 'children' => [
+                ['label' => 'Students', 'href' => route('admin.users.index', ['tab' => 'students']), 'on' => $onUsers && !$teacherTab],
+                ['label' => 'Teachers', 'href' => route('admin.users.index', ['tab' => 'teachers']), 'on' => $onUsers && $teacherTab],
+            ]],
+            ['label' => 'Classes', 'icon' => 'calendar', 'children' => [
+                ['label' => 'Schedule', 'href' => route('admin.schedule.index'), 'on' => request()->routeIs('admin.schedule.index', 'admin.schedule.edit')],
+                ['label' => 'Add class', 'href' => route('admin.schedule.create'), 'on' => request()->routeIs('admin.schedule.create')],
+                ['label' => 'Upload schedule', 'href' => route('admin.schedule.import'), 'on' => request()->routeIs('admin.schedule.import*')],
+            ]],
+            ['label' => 'Homework', 'icon' => 'book', 'href' => route('admin.homework.index'), 'on' => request()->routeIs('admin.homework.*')],
+            ['label' => 'Payments', 'icon' => 'card', 'href' => route('admin.payments.index'), 'on' => request()->routeIs('admin.payments.*')],
+            ['label' => 'Reports', 'icon' => 'chart', 'href' => route('admin.reports.index'), 'on' => request()->routeIs('admin.reports.*')],
         ],
         'teacher' => [
-            ['My classes', 'home', route('teacher.dashboard'), request()->routeIs('teacher.dashboard')],
-            ['Homework', 'book', route('teacher.homework.index'), request()->routeIs('teacher.homework.*')],
-            ['Performance', 'chart', route('teacher.performance'), request()->routeIs('teacher.performance')],
+            ['label' => 'My classes', 'icon' => 'home', 'href' => route('teacher.dashboard'), 'on' => request()->routeIs('teacher.dashboard')],
+            ['label' => 'Homework', 'icon' => 'book', 'children' => [
+                ['label' => 'All homework', 'href' => route('teacher.homework.index'), 'on' => request()->routeIs('teacher.homework.index', 'teacher.homework.show')],
+                ['label' => 'Assign homework', 'href' => route('teacher.homework.create'), 'on' => request()->routeIs('teacher.homework.create')],
+            ]],
+            ['label' => 'Performance', 'icon' => 'chart', 'href' => route('teacher.performance'), 'on' => request()->routeIs('teacher.performance')],
         ],
         default => [
-            ['Home', 'home', route('student.dashboard'), request()->routeIs('student.dashboard')],
-            ['Homework', 'book', route('student.homework.index'), request()->routeIs('student.homework.*')],
-            ['Recordings', 'video', route('student.recordings'), request()->routeIs('student.recordings')],
-            ['Billing', 'card', route('student.billing.index'), request()->routeIs('student.billing.*')],
+            ['label' => 'Home', 'icon' => 'home', 'href' => route('student.dashboard'), 'on' => request()->routeIs('student.dashboard')],
+            ['label' => 'Homework', 'icon' => 'book', 'href' => route('student.homework.index'), 'on' => request()->routeIs('student.homework.*')],
+            ['label' => 'Recordings', 'icon' => 'video', 'href' => route('student.recordings'), 'on' => request()->routeIs('student.recordings')],
+            ['label' => 'Billing', 'icon' => 'card', 'href' => route('student.billing.index'), 'on' => request()->routeIs('student.billing.*')],
         ],
     };
     $roleLabel = ['admin' => 'Head coordinator', 'teacher' => 'Teacher', 'student' => 'Student'][$u->role] ?? ucfirst($u->role);
@@ -28,6 +40,7 @@
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 <head>
+    <script>try{if(localStorage.getItem('ls_side')==='1'&&window.innerWidth>=900)document.documentElement.classList.add('side-collapsed')}catch(e){}</script>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
@@ -38,32 +51,43 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
-    <link rel="stylesheet" href="{{ asset('css/portal.css') }}?v=3">
+    <link rel="stylesheet" href="{{ asset('css/portal.css') }}?v=5">
 </head>
 <body>
 <div class="shell">
-    <aside class="side">
-        <a href="{{ route('dashboard') }}" class="brand-link" aria-label="Home"><x-brand /></a>
-        <div class="lbl" style="padding:22px 14px 8px">Menu</div>
-        <nav aria-label="Main menu" style="display:flex;flex-direction:column;gap:4px">
-            @foreach ($nav as [$label, $icon, $href, $on])
-                @if ($href)
-                    <a href="{{ $href }}" class="nav {{ $on ? 'on' : '' }}" @if($on) aria-current="page" @endif><x-icon :name="$icon" />{{ $label }}</a>
+    <aside class="side" id="side">
+        <a href="{{ route('dashboard') }}" class="brand-link" aria-label="Home"><x-brand :stacked="true" :size="50" /></a>
+        <nav aria-label="Main menu" class="sidenav">
+            @foreach ($nav as $item)
+                @if (isset($item['children']))
+                    @php
+                        $open = collect($item['children'])->contains(fn ($c) => $c['on']);
+                    @endphp
+                    <div class="grp {{ $open ? 'open has-active' : '' }}">
+                        <button type="button" class="nav grp-btn" aria-expanded="{{ $open ? 'true' : 'false' }}" title="{{ $item['label'] }}">
+                            <x-icon :name="$item['icon']" /><span class="lab">{{ $item['label'] }}</span><x-icon name="chevron" :size="16" class="chev" />
+                        </button>
+                        <div class="subwrap"><div class="sub">
+                            @foreach ($item['children'] as $child)
+                                <a href="{{ $child['href'] }}" class="{{ $child['on'] ? 'on' : '' }}" @if($child['on']) aria-current="page" @endif>{{ $child['label'] }}</a>
+                            @endforeach
+                        </div></div>
+                    </div>
                 @else
-                    <span class="nav off" aria-disabled="true"><x-icon :name="$icon" />{{ $label }}<span class="soon">Soon</span></span>
+                    <a href="{{ $item['href'] }}" class="nav {{ $item['on'] ? 'on' : '' }}" title="{{ $item['label'] }}" @if($item['on']) aria-current="page" @endif><x-icon :name="$item['icon']" /><span class="lab">{{ $item['label'] }}</span></a>
                 @endif
             @endforeach
         </nav>
         <div style="flex:1;min-height:24px"></div>
         <div class="usercard">
             <x-avatar :user="$u" />
-            <a href="{{ route('profile.edit') }}" style="flex:1;min-width:0;text-decoration:none;color:inherit" title="My profile">
-                <div style="font-weight:700;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ $u->name }}</div>
-                <div class="muted" style="font-size:12px">{{ $roleLabel }}</div>
+            <a href="{{ route('profile.edit') }}" class="uinfo" title="My profile">
+                <div class="uname">{{ $u->name }}</div>
+                <div class="urole">{{ $roleLabel }}</div>
             </a>
-            <form method="POST" action="{{ route('logout') }}">
+            <form method="POST" action="{{ route('logout') }}" class="ulogout">
                 @csrf
-                <button class="iconbtn" style="border:0" aria-label="Sign out" title="Sign out"><x-icon name="logout" /></button>
+                <button class="iconbtn" aria-label="Sign out" title="Sign out"><x-icon name="logout" /></button>
             </form>
         </div>
     </aside>
@@ -72,7 +96,7 @@
     <div class="mainwrap">
         <header class="topbar">
             <div style="display:flex;align-items:center;gap:12px;min-width:0">
-                <button type="button" class="iconbtn menu-btn" id="menuBtn" aria-label="Open menu" aria-expanded="false"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+                <button type="button" class="iconbtn menu-btn" id="menuBtn" aria-label="Toggle menu" aria-expanded="false" title="Toggle menu"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
             <div style="min-width:0">
                 @isset($header)
                     {{ $header }}
@@ -96,6 +120,6 @@
     </div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.14.5/dist/sweetalert2.all.min.js"></script>
-<script src="{{ asset('js/portal.js') }}?v=2"></script>
+<script src="{{ asset('js/portal.js') }}?v=3"></script>
 </body>
 </html>

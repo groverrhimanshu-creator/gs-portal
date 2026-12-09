@@ -262,3 +262,72 @@ td.empty{padding-top:44px;padding-bottom:44px}
   .auth .hero{padding:32px 24px;gap:28px}
   .auth .hero h1{font-size:30px!important}
 }
+
+/* =====================================================================
+   SIDEBAR v5: light, airy panel with groups, solid active pill, collapsible rail
+   Colours: change --side-on to restyle the active pill (e.g. #0B3B73 for navy)
+   ===================================================================== */
+:root{--side-w:272px;--rail-w:80px;--side-ink:#33403A;--side-mut:#7B877F;--side-hover:#F0F5F1;--side-line:#E3E8E4;--side-on:#157A34}
+.side{background:linear-gradient(180deg,#F5FAF7 0%,#FFFFFF 34%);border-right:1px solid var(--side-line);color:var(--side-ink);padding:20px 14px 16px;gap:0;box-shadow:4px 0 24px rgba(15,26,20,.04)}
+@media(min-width:900px){
+  .side{flex:0 0 var(--side-w);width:var(--side-w);max-width:var(--side-w);transition:flex-basis .24s cubic-bezier(.2,.8,.2,1),width .24s cubic-bezier(.2,.8,.2,1),max-width .24s}
+}
+.brand-link{display:block;margin:0 4px 16px;padding:4px 0 18px;border-bottom:1px solid var(--side-line)}
+.brand-stacked{flex-direction:column;text-align:center;gap:10px}
+.brand-stacked .brand-name{font-size:16px;color:#0F2A1A;max-width:210px}
+.brand-logo{max-width:150px;max-height:90px;width:auto;height:auto;object-fit:contain}
+.sidenav{display:flex;flex-direction:column;gap:4px}
+
+.side .nav{color:var(--side-ink);min-height:46px;border-radius:12px;padding:0 14px;gap:14px;font-weight:500;background:transparent;border:0;width:100%;text-align:left;cursor:pointer;text-decoration:none;font-family:inherit;font-size:14.5px;transition:background .15s,color .15s}
+.side .nav svg{color:var(--side-mut);transition:color .15s}
+.side .nav:hover{background:var(--side-hover);color:#0F1A14}
+.side .nav:hover svg{color:var(--side-on)}
+.side .nav.on{background:linear-gradient(180deg,#1A8A3B,var(--side-on));color:#fff;font-weight:700;box-shadow:0 6px 14px rgba(21,122,52,.28),inset 0 1px 0 rgba(255,255,255,.2)}
+.side .nav.on svg{color:#fff}
+.side .nav.on::before{display:none}
+.side .lab{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* groups */
+.grp-btn .chev{flex:none;color:var(--side-mut);transform:rotate(-90deg);transition:transform .22s,color .15s}
+.grp.open .grp-btn .chev{transform:rotate(0);color:var(--side-on)}
+.grp.open>.grp-btn{background:var(--side-hover);color:#0F1A14}
+.grp.has-active>.grp-btn svg:first-child{color:var(--side-on)}
+.subwrap{display:grid;grid-template-rows:0fr;transition:grid-template-rows .24s cubic-bezier(.2,.8,.2,1)}
+.grp.open .subwrap{grid-template-rows:1fr}
+.sub{overflow:hidden;margin:0 0 0 27px;padding-left:12px;border-left:2px solid #E1E9E3;display:flex;flex-direction:column;gap:3px;min-height:0}
+.grp.open .sub{margin:4px 0 6px 27px}
+.sub a{display:flex;align-items:center;min-height:42px;padding:0 14px;border-radius:10px;color:#4A564F;text-decoration:none;font-size:14px;font-weight:500;transition:background .15s,color .15s;white-space:nowrap}
+.sub a:hover{background:var(--side-hover);color:#0F1A14}
+.sub a.on{background:linear-gradient(180deg,#1A8A3B,var(--side-on));color:#fff;font-weight:700;box-shadow:0 4px 12px rgba(21,122,52,.26)}
+.grp:not(.open) .sub{visibility:hidden}
+
+/* user card */
+.usercard{background:#F6F9F7;border:1px solid var(--side-line);box-shadow:none;margin-top:8px;border-radius:14px}
+.uinfo{flex:1;min-width:0;text-decoration:none;color:inherit}
+.uname{font-weight:700;font-size:14px;color:#0F1A14;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.urole{font-size:12px;color:var(--side-mut)}
+.usercard .iconbtn{background:transparent;border:0;color:var(--side-mut);box-shadow:none;width:38px;height:38px}
+.usercard .iconbtn:hover{background:#fff;color:#B42318}
+.ulogout{margin:0}
+
+/* the toggle button is always visible */
+.menu-btn{display:inline-flex;flex:none}
+
+/* collapsed rail (desktop only) */
+@media(min-width:900px){
+  html.side-collapsed .side{flex-basis:var(--rail-w);width:var(--rail-w);max-width:var(--rail-w);padding:20px 12px 16px;overflow:visible}
+  html.side-collapsed .brand-link{margin:0 0 14px;padding-bottom:14px}
+  html.side-collapsed .brand-name,html.side-collapsed .brand-stacked .brand-name{display:none}
+  html.side-collapsed .brand-mark{width:44px!important;height:44px!important;font-size:17px!important}
+  html.side-collapsed .brand-logo{max-width:48px;max-height:48px}
+  html.side-collapsed .side .nav{justify-content:center;padding:0;gap:0}
+  html.side-collapsed .side .lab,html.side-collapsed .grp-btn .chev{display:none}
+  html.side-collapsed .sub,html.side-collapsed .subwrap{display:none}
+  html.side-collapsed .uinfo,html.side-collapsed .ulogout{display:none}
+  html.side-collapsed .usercard{padding:8px;justify-content:center;background:transparent;border-color:transparent}
+}
+
+/* ---- Breeze profile/password forms inside cards ---- */
+.card header h2{font-size:17px;font-weight:700;color:#0F1A14;letter-spacing:-.005em}
+.card header p{font-size:13px;color:var(--mut);margin-top:4px}
+.card form.mt-6{margin-top:20px}
