@@ -26,7 +26,12 @@ class EnsureRole
             $request->session()->invalidate();
             $request->session()->regenerateToken();
 
-            return redirect()->route('login')->withErrors(['email' => 'This account is inactive. Please contact your coordinator.']);
+            return redirect()->route('login')->withErrors(['login' => 'This account is inactive. Please contact your coordinator.']);
+        }
+
+        // A temporary password must be replaced before anything else.
+        if ($user->must_change_password && !$request->routeIs('password.force', 'password.force.update')) {
+            return redirect()->route('password.force');
         }
 
         if (!in_array($user->role, $roles, true)) {

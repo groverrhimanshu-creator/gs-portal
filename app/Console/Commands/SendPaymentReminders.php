@@ -34,6 +34,9 @@ class SendPaymentReminders extends Command
             if (!$due) {
                 return;
             }
+            if (blank($s->email)) {
+                return; // no email on file; the in-portal payment popup still shows
+            }
             try {
                 Mail::to($s->email)->send(new PaymentReminderMail($s));
                 $s->forceFill(['payment_reminder_at' => now()])->save();

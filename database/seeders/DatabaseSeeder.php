@@ -12,6 +12,8 @@ class DatabaseSeeder extends Seeder
         // Coordinator login. CHANGE THIS PASSWORD after the first login.
         User::updateOrCreate(['email' => 'admin@thelearningsolutions.com'], [
             'name' => 'Ritika',
+            'username' => 'ritika',
+            'is_head' => true,
             'password' => 'ChangeMe123!',
             'role' => User::ROLE_ADMIN,
             'timezone' => 'Asia/Kolkata',

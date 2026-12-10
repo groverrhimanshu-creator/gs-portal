@@ -44,7 +44,7 @@
                 <tbody>
                 @forelse ($due as $s)
                     <tr>
-                        <td><div style="display:flex;align-items:center;gap:12px"><x-avatar :user="$s" /><div><b>{{ $s->name }}</b><div class="muted" style="font-size:12px">{{ $s->email }}</div></div></div></td>
+                        <td><div style="display:flex;align-items:center;gap:12px"><x-avatar :user="$s" /><div><b>{{ $s->name }}</b><div class="muted" style="font-size:12px">{{ $s->login_id }}</div></div></div></td>
                         <td>@if ($s->classes_balance <= 0)<span class="pill late">No classes left</span>@else<span class="pill warn">{{ $s->classes_balance }} left</span>@endif</td>
                         <td>{{ $s->price_per_class ? $s->currency . ' ' . number_format($s->price_per_class, 2) : 'Not set' }}</td>
                         <td style="text-align:right"><a href="{{ route('admin.users.edit', $s) }}" class="btn btn-s btn-sm">Record payment</a></td>

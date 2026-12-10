@@ -53,7 +53,7 @@ class StripeService
 
         $session = $this->client()->checkout->sessions->create([
             'mode' => 'payment',
-            'customer_email' => $student->email,
+            ...(filled($student->email) ? ['customer_email' => $student->email] : []),
             'client_reference_id' => (string) $student->id,
             'line_items' => [[
                 'quantity' => $qty,

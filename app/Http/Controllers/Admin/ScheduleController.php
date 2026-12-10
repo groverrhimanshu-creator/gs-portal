@@ -137,6 +137,9 @@ class ScheduleController extends Controller
 
         // Tell everyone involved (a mail problem never blocks the change).
         foreach ([$student->id => $student, $teacher->id => $teacher, $oldTeacher->id => $oldTeacher] as $person) { // keyed by id, so nobody gets two emails
+            if (blank($person->email)) {
+                continue;
+            }
             try {
                 Mail::to($person->email)->send(new \App\Mail\ClassChangedMail($updated, $person, 'rescheduled'));
             } catch (\Throwable $e) {
@@ -158,6 +161,9 @@ class ScheduleController extends Controller
         $this->schedule->cancel($class);
 
         foreach ([$class->student, $class->teacher] as $person) {
+            if (blank($person->email)) {
+                continue;
+            }
             try {
                 Mail::to($person->email)->send(new \App\Mail\ClassChangedMail($class, $person, 'cancelled'));
             } catch (\Throwable $e) {

@@ -1,12 +1,15 @@
 <?php
 
+use App\Http\Controllers\Admin\CoordinatorController;
 use App\Http\Controllers\Admin\HomeController as AdminHome;
 use App\Http\Controllers\Admin\HomeworkController as AdminHomework;
 use App\Http\Controllers\Admin\PaymentController;
+use App\Http\Controllers\Admin\PeopleImportController;
 use App\Http\Controllers\Admin\ReportController;
 use App\Http\Controllers\Admin\ScheduleController;
 use App\Http\Controllers\Admin\ScheduleImportController;
 use App\Http\Controllers\Admin\UserController;
+use App\Http\Controllers\Auth\ForcePasswordController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\HomeworkFileController;
 use App\Http\Controllers\ProfileController;
@@ -18,6 +21,7 @@ use App\Http\Controllers\StripeWebhookController;
 use App\Http\Controllers\Teacher\ClassController as TeacherClass;
 use App\Http\Controllers\Teacher\HomeworkController as TeacherHomework;
 use App\Http\Controllers\Teacher\PerformanceController;
+use App\Http\Middleware\EnsureHead;
 use App\Http\Middleware\EnsureRole;
 use Illuminate\Support\Facades\Route;
 
@@ -28,6 +32,10 @@ Route::post('/stripe/webhook', StripeWebhookController::class)->name('stripe.web
 
 Route::middleware('auth')->group(function () {
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
+
+    // First sign-in with a temporary password
+    Route::get('/set-password', [ForcePasswordController::class, 'show'])->name('password.force');
+    Route::post('/set-password', [ForcePasswordController::class, 'update'])->name('password.force.update');
 
     // Homework files (checked per person inside the controller)
     Route::get('/homework/{homework}/file/{kind}', HomeworkFileController::class)->name('homework.file');
@@ -45,9 +53,23 @@ Route::middleware('auth')->group(function () {
         Route::post('/users', [UserController::class, 'store'])->name('users.store');
         Route::get('/users/{user}/edit', [UserController::class, 'edit'])->name('users.edit');
         Route::put('/users/{user}', [UserController::class, 'update'])->name('users.update');
-        Route::post('/users/{user}/payment', [UserController::class, 'payment'])->name('users.payment');
         Route::post('/users/{user}/reset-password', [UserController::class, 'resetPassword'])->name('users.reset');
         Route::post('/users/{user}/toggle', [UserController::class, 'toggle'])->name('users.toggle');
+
+        // Head coordinator only: money, bulk imports, coordinator accounts
+        Route::middleware(EnsureHead::class)->group(function () {
+            Route::post('/users/{user}/payment', [UserController::class, 'payment'])->name('users.payment');
+
+            Route::get('/people/import', [PeopleImportController::class, 'form'])->name('people.import');
+            Route::get('/people/import/template', [PeopleImportController::class, 'template'])->name('people.import.template');
+            Route::post('/people/import', [PeopleImportController::class, 'preview'])->name('people.import.preview');
+            Route::post('/people/import/confirm', [PeopleImportController::class, 'confirm'])->name('people.import.confirm');
+
+            Route::get('/coordinators', [CoordinatorController::class, 'index'])->name('coordinators.index');
+            Route::post('/coordinators', [CoordinatorController::class, 'store'])->name('coordinators.store');
+            Route::post('/coordinators/{user}/reset', [CoordinatorController::class, 'reset'])->name('coordinators.reset');
+            Route::post('/coordinators/{user}/toggle', [CoordinatorController::class, 'toggle'])->name('coordinators.toggle');
+        });
 
         Route::get('/payments', [PaymentController::class, 'index'])->name('payments.index');
         Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');

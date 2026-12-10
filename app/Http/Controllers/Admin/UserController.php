@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Mail\CredentialsMail;
 use App\Models\User;
 use App\Services\BalanceService;
+use App\Support\PeopleSheet;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
@@ -43,6 +44,7 @@ class UserController extends Controller
             ->where('role', $tab === 'teachers' ? User::ROLE_TEACHER : User::ROLE_STUDENT)
             ->when($q !== '', fn ($query) => $query->where(
                 fn ($w) => $w->where('name', 'like', "%{$q}%")->orWhere('email', 'like', "%{$q}%")
+                    ->orWhere('username', 'like', "%{$q}%")->orWhere('student_code', $q)
             ))
             ->with('teacher')
             ->orderBy('name')
@@ -71,11 +73,13 @@ class UserController extends Controller
     {
         $data = $this->validated($request, null);
         $role = $data['role'];
-        $password = Str::random(10);
+        $password = PeopleSheet::tempPassword();
 
         $user = User::create([
-            ...collect($data)->except(['opening_classes', 'send_email'])->filter(fn ($v) => $v !== null)->all(),
+            ...collect($data)->except(['opening_classes', 'send_email', 'username'])->filter(fn ($v) => $v !== null)->all(),
+            'username' => $data['username'] ?: User::makeUsername($data['name']),
             'password' => $password,
+            'must_change_password' => true,   // they choose their own password at first sign-in
             'email_verified_at' => now(),
             'is_active' => true,
         ]);
@@ -84,13 +88,20 @@ class UserController extends Controller
             $balance->adjust($user, (int) $data['opening_classes'], 'opening', 'Opening classes', $request->user()->id);
         }
 
-        if ($request->boolean('send_email', true)) {
-            Mail::to($user->email)->send(new CredentialsMail($user, $password));
+        $emailed = false;
+        if ($request->boolean('send_email', true) && filled($user->email)) {
+            try {
+                Mail::to($user->email)->send(new CredentialsMail($user, $password));
+                $emailed = true;
+            } catch (\Throwable $e) {
+                report($e); // the account is saved; the coordinator still sees the password below
+            }
         }
 
         return redirect()
             ->route('admin.users.index', ['tab' => $role === User::ROLE_TEACHER ? 'teachers' : 'students'])
-            ->with('status', ucfirst($role) . ' added. Login ID: ' . $user->email . ' · Temporary password: ' . $password);
+            ->with('status', ucfirst($role) . ' added. Login ID: ' . $user->username . ' · Temporary password: ' . $password
+                . ($emailed ? ' (also emailed)' : ' (share it with them)'));
     }
 
     public function edit(User $user)
@@ -143,11 +154,20 @@ class UserController extends Controller
     {
         abort_if($user->isAdmin(), 404);
 
-        $password = Str::random(10);
-        $user->update(['password' => $password]);
-        Mail::to($user->email)->send(new CredentialsMail($user, $password));
+        $password = PeopleSheet::tempPassword();
+        $user->update(['password' => $password, 'must_change_password' => true]);
 
-        return back()->with('status', 'New password emailed. Temporary password: ' . $password);
+        $emailed = false;
+        if (filled($user->email)) {
+            try {
+                Mail::to($user->email)->send(new CredentialsMail($user, $password));
+                $emailed = true;
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        }
+
+        return back()->with('status', 'New temporary password for ' . $user->name . ': ' . $password . ($emailed ? ' (also emailed)' : ' (share it with them)'));
     }
 
     public function toggle(User $user): RedirectResponse
@@ -174,17 +194,24 @@ class UserController extends Controller
         $role = $existing?->role ?? $request->input('role');
         $isStudent = $role === User::ROLE_STUDENT;
 
+        // Tidy what was typed: email lower case, login ID in the same style as at sign-in.
+        $request->merge([
+            'email' => filled($request->input('email')) ? strtolower(trim($request->input('email'))) : null,
+            'username' => filled($request->input('username')) ? PeopleSheet::loginKey($request->input('username')) : null,
+        ]);
+
         return $request->validate([
             'role' => [$existing ? 'nullable' : 'required', Rule::in([User::ROLE_STUDENT, User::ROLE_TEACHER])],
             'name' => ['required', 'string', 'max:120'],
-            'email' => ['required', 'email', 'max:190', Rule::unique('users', 'email')->ignore($existing?->id)],
+            'email' => ['nullable', 'email', 'max:190', Rule::unique('users', 'email')->ignore($existing?->id)],
+            'username' => ['nullable', 'string', 'max:60', 'regex:/^[a-z0-9._-]+$/', Rule::unique('users', 'username')->ignore($existing?->id)],
             'phone' => ['nullable', 'string', 'max:30'],
             'timezone' => ['required', Rule::in(array_keys(self::TIMEZONES))],
             'country' => [$isStudent ? 'required' : 'nullable', Rule::in(array_keys(self::COUNTRIES))],
             'grade' => ['nullable', 'string', 'max:20'],
             'subjects' => ['nullable', 'string', 'max:190'],
             'currency' => [$isStudent ? 'required' : 'nullable', Rule::in(['USD', 'CAD', 'INR'])],
-            'price_per_class' => [$isStudent ? 'required' : 'nullable', 'numeric', 'min:0.01', 'max:100000'],
+            'price_per_class' => [$isStudent && !$existing ? 'required' : 'nullable', 'numeric', 'min:0.01', 'max:100000'],
             'teacher_id' => ['nullable', Rule::exists('users', 'id')->where('role', User::ROLE_TEACHER)],
             'opening_classes' => ['nullable', 'integer', 'min:0', 'max:1000'],
             'send_email' => ['nullable', 'boolean'],

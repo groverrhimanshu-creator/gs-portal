@@ -40,7 +40,7 @@ class MeetService
                 'summary' => $class->subject . ': ' . $class->student->name . ' with ' . $class->teacher->name,
                 'start' => ['dateTime' => $class->starts_at->copy()->utc()->toRfc3339String(), 'timeZone' => 'UTC'],
                 'end' => ['dateTime' => $class->endsAt()->utc()->toRfc3339String(), 'timeZone' => 'UTC'],
-                'attendees' => [['email' => $class->student->email], ['email' => $class->teacher->email]],
+                'attendees' => collect([$class->student->email, $class->teacher->email])->filter()->map(fn ($e) => ['email' => $e])->values()->all(),
                 'conferenceData' => ['createRequest' => [
                     'requestId' => 'ls-' . $class->id . '-' . uniqid(),
                     'conferenceSolutionKey' => ['type' => 'hangoutsMeet'],

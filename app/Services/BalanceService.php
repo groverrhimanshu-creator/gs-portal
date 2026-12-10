@@ -71,6 +71,9 @@ class BalanceService
 
             // Receipt email goes out only after the payment is safely saved; a mail problem never blocks the payment.
             DB::afterCommit(function () use ($s, $classes, $amount, $method) {
+                if (blank($s->email)) {
+                    return; // no email address on file (login by username only)
+                }
                 try {
                     \Illuminate\Support\Facades\Mail::to($s->email)->send(new \App\Mail\PaymentReceivedMail($s, $classes, $amount, $method));
                 } catch (\Throwable $e) {

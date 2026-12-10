@@ -10,6 +10,7 @@
             ['label' => 'People', 'icon' => 'users', 'children' => [
                 ['label' => 'Students', 'href' => route('admin.users.index', ['tab' => 'students']), 'on' => $onUsers && !$teacherTab],
                 ['label' => 'Teachers', 'href' => route('admin.users.index', ['tab' => 'teachers']), 'on' => $onUsers && $teacherTab],
+                ...($u->isHead() ? [['label' => 'Import list', 'href' => route('admin.people.import'), 'on' => request()->routeIs('admin.people.*')]] : []),
             ]],
             ['label' => 'Classes', 'icon' => 'calendar', 'children' => [
                 ['label' => 'Schedule', 'href' => route('admin.schedule.index'), 'on' => request()->routeIs('admin.schedule.index', 'admin.schedule.edit')],
@@ -19,6 +20,7 @@
             ['label' => 'Homework', 'icon' => 'book', 'href' => route('admin.homework.index'), 'on' => request()->routeIs('admin.homework.*')],
             ['label' => 'Payments', 'icon' => 'card', 'href' => route('admin.payments.index'), 'on' => request()->routeIs('admin.payments.*')],
             ['label' => 'Reports', 'icon' => 'chart', 'href' => route('admin.reports.index'), 'on' => request()->routeIs('admin.reports.*')],
+            ...($u->isHead() ? [['label' => 'Coordinators', 'icon' => 'user', 'href' => route('admin.coordinators.index'), 'on' => request()->routeIs('admin.coordinators.*')]] : []),
         ],
         'teacher' => [
             ['label' => 'My classes', 'icon' => 'home', 'href' => route('teacher.dashboard'), 'on' => request()->routeIs('teacher.dashboard')],
@@ -35,7 +37,7 @@
             ['label' => 'Billing', 'icon' => 'card', 'href' => route('student.billing.index'), 'on' => request()->routeIs('student.billing.*')],
         ],
     };
-    $roleLabel = ['admin' => 'Head coordinator', 'teacher' => 'Teacher', 'student' => 'Student'][$u->role] ?? ucfirst($u->role);
+    $roleLabel = ['admin' => $u->is_head ? 'Head coordinator' : 'Coordinator', 'teacher' => 'Teacher', 'student' => 'Student'][$u->role] ?? ucfirst($u->role);
 @endphp
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">

@@ -20,9 +20,9 @@ class ScheduleImportController extends Controller
 
     public function template()
     {
-        $csv = "student_email,teacher_email,subject,date,time,duration\n"
-            . "aarav@example.com,priya@example.com,Maths," . now()->addDays(3)->format('Y-m-d') . ",18:30,60\n"
-            . "aarav@example.com,,Science," . now()->addDays(4)->format('Y-m-d') . ",18:30,60\n";
+        $csv = "student,teacher,subject,date,time,duration\n"
+            . "aarav,priya.sharma,Maths," . now()->addDays(3)->format('Y-m-d') . ",18:30,60\n"
+            . "aarav,,Science," . now()->addDays(4)->format('Y-m-d') . ",18:30,60\n";
 
         return response($csv, 200, [
             'Content-Type' => 'text/csv',
@@ -43,9 +43,11 @@ class ScheduleImportController extends Controller
         }
 
         $header = array_map(fn ($h) => preg_replace('/[^a-z]/', '', strtolower((string) $h)), array_shift($rows));
+        // The student / teacher columns may be called student, studentemail, studentusername, studentid ... (same for teacher).
+        $header = array_map(fn ($h) => str_starts_with($h, 'student') ? 'studentemail' : (str_starts_with($h, 'teacher') ? 'teacheremail' : $h), $header);
         foreach (['studentemail', 'subject', 'date', 'time'] as $need) {
             if (!in_array($need, $header, true)) {
-                return back()->withErrors(['file' => "Missing column: {$need}. Download the template to see the layout."]);
+                return back()->withErrors(['file' => ($need === 'studentemail' ? 'Missing column: student' : "Missing column: {$need}") . '. Download the template to see the layout.']);
             }
         }
 
@@ -65,13 +67,13 @@ class ScheduleImportController extends Controller
 
             $line = $i + 2;
             $errors = [];
-            $studentEmail = strtolower(trim((string) ($row['studentemail'] ?? '')));
-            $student = User::where('role', 'student')->where('email', $studentEmail)->first();
+            $studentEmail = trim((string) ($row['studentemail'] ?? ''));
+            $student = User::findByLogin(User::ROLE_STUDENT, $studentEmail);
             if (!$student) $errors[] = "Student '{$studentEmail}' not found.";
 
-            $teacherEmail = strtolower(trim((string) ($row['teacheremail'] ?? '')));
+            $teacherEmail = trim((string) ($row['teacheremail'] ?? ''));
             $teacher = $teacherEmail !== ''
-                ? User::where('role', 'teacher')->where('email', $teacherEmail)->first()
+                ? User::findByLogin(User::ROLE_TEACHER, $teacherEmail)
                 : $student?->teacher;
             if (!$teacher) $errors[] = $teacherEmail !== '' ? "Teacher '{$teacherEmail}' not found." : 'No teacher in file and none assigned to the student.';
 

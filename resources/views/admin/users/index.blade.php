@@ -1,5 +1,8 @@
 <x-app-layout title="Students &amp; teachers">
     <x-slot name="actions">
+        @if (auth()->user()->isHead())
+            <a href="{{ route('admin.people.import', ['role' => $tab === 'teachers' ? 'teacher' : 'student']) }}" class="btn btn-s">Import list</a>
+        @endif
         <a href="{{ route('admin.users.create', ['role' => $tab === 'teachers' ? 'teacher' : 'student']) }}" class="btn btn-p"><x-icon name="plus" /> Add {{ $tab === 'teachers' ? 'teacher' : 'student' }}</a>
     </x-slot>
 
@@ -10,7 +13,7 @@
         </div>
         <form method="GET">
             <input type="hidden" name="tab" value="{{ $tab }}">
-            <input type="search" name="q" value="{{ $q }}" placeholder="Search name or email" class="search" aria-label="Search">
+            <input type="search" name="q" value="{{ $q }}" placeholder="Search name, login ID or email" class="search" aria-label="Search">
         </form>
     </div>
 
@@ -30,7 +33,7 @@
                         <td>
                             <div style="display:flex;align-items:center;gap:12px">
                                 <x-avatar :user="$u" />
-                                <div><a class="lnk" href="{{ route('admin.users.edit', $u) }}">{{ $u->name }}</a><div class="muted" style="font-size:12px">{{ $u->email }}</div></div>
+                                <div><a class="lnk" href="{{ route('admin.users.edit', $u) }}">{{ $u->name }}</a><div class="muted" style="font-size:12px">{{ $u->login_id }}@if ($u->student_code) · ID {{ $u->student_code }}@endif</div></div>
                             </div>
                         </td>
                         @if ($tab === 'students')

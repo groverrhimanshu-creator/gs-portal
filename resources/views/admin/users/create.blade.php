@@ -1,4 +1,4 @@
-<x-app-layout :title="'Add ' . $role" subtitle="The login ID and a temporary password are emailed to them">
+<x-app-layout :title="'Add ' . $role" subtitle="A login ID and a temporary password are created. They choose their own password at first sign-in">
     <x-slot name="actions">
         <a href="{{ route('admin.users.index', ['tab' => $role === 'teacher' ? 'teachers' : 'students']) }}" class="btn btn-s"><x-icon name="back" /> Back</a>
     </x-slot>

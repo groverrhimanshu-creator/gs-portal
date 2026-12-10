@@ -1,4 +1,4 @@
-<x-app-layout :title="$user->name" :subtitle="$user->email . ' · ' . ($role === 'student' ? 'Student' : 'Teacher')">
+<x-app-layout :title="$user->name" :subtitle="$user->login_id . ' · ' . ($role === 'student' ? 'Student' : 'Teacher')">
     <x-slot name="actions">
         <a href="{{ route('admin.users.index', ['tab' => $role === 'teacher' ? 'teachers' : 'students']) }}" class="btn btn-s"><x-icon name="back" /> Back</a>
     </x-slot>
@@ -10,6 +10,9 @@
             <x-stat label="Credit kept" :value="$user->currency . ' ' . number_format($user->credit, 2)" note="Leftover after whole classes" icon="check" tone="green" />
         </div>
 
+        @if (!auth()->user()->isHead())
+            <div class="card" style="font-size:14px">Payments are recorded by the head coordinator.</div>
+        @else
         <form method="POST" action="{{ route('admin.users.payment', $user) }}" class="card" style="display:flex;flex-direction:column;gap:18px">
             @csrf
             <div>
@@ -37,6 +40,7 @@
             </div>
             <div style="display:flex;justify-content:flex-end"><button class="btn btn-p"><x-icon name="check" /> Mark as paid</button></div>
         </form>
+        @endif
     @endif
 
     <form method="POST" action="{{ route('admin.users.update', $user) }}" class="card" style="display:flex;flex-direction:column;gap:24px">
@@ -53,7 +57,7 @@
     <div class="card" style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between">
         <div style="font-size:14px">Account is <span class="pill {{ $user->is_active ? 'ok' : 'mute' }}">{{ $user->is_active ? 'Active' : 'Inactive' }}</span></div>
         <div style="display:flex;gap:10px;flex-wrap:wrap">
-            <form method="POST" action="{{ route('admin.users.reset', $user) }}" data-confirm="A new temporary password will be emailed to {{ $user->email }}." data-confirm-title="Reset password?" data-confirm-btn="Yes, reset it">@csrf<button class="btn btn-s">Reset password</button></form>
+            <form method="POST" action="{{ route('admin.users.reset', $user) }}" data-confirm="A new temporary password will be created. You will see it on screen{{ $user->email ? ' and it is emailed to ' . $user->email : '' }}." data-confirm-title="Reset password?" data-confirm-btn="Yes, reset it">@csrf<button class="btn btn-s">Reset password</button></form>
             <form method="POST" action="{{ route('admin.users.toggle', $user) }}" @if($user->is_active) data-confirm="They will be signed out and cannot log in until you activate them again." data-confirm-title="Deactivate {{ $user->name }}?" data-confirm-btn="Yes, deactivate" data-danger="1" @endif>@csrf<button class="btn {{ $user->is_active ? 'btn-d' : 'btn-s' }}">{{ $user->is_active ? 'Deactivate' : 'Activate' }}</button></form>
         </div>
     </div>

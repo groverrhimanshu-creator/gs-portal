@@ -8,9 +8,17 @@
         <x-input-error :messages="$errors->get('name')" />
     </div>
 
-    <div class="field full">
-        <x-input-label for="email" value="Email (this is the login ID)" />
-        <x-text-input id="email" type="email" name="email"  :value="$f('email')" required />
+    <div class="field">
+        <x-input-label for="username" value="Login ID" />
+        <x-text-input id="username" name="username" :value="$f('username')" placeholder="Leave empty to use the name, e.g. neha.parihar" autocapitalize="none" />
+        <p class="hint">Letters, numbers, dot, dash. They can also type their name with spaces.</p>
+        <x-input-error :messages="$errors->get('username')" />
+    </div>
+
+    <div class="field">
+        <x-input-label for="email" value="Email (optional)" />
+        <x-text-input id="email" type="email" name="email"  :value="$f('email')" />
+        <p class="hint">Needed only for email reminders and receipts.</p>
         <x-input-error :messages="$errors->get('email')" />
     </div>
 
@@ -55,7 +63,8 @@
 
         <div class="field">
             <x-input-label for="price_per_class" value="Price per class" />
-            <x-text-input id="price_per_class" type="number" step="0.01" min="0.01" name="price_per_class"  :value="$f('price_per_class')" placeholder="e.g. 13.00" required />
+            <x-text-input id="price_per_class" type="number" step="0.01" min="0.01" name="price_per_class"  :value="$f('price_per_class')" placeholder="e.g. 13.00" :required="!$user->exists" />
+            @if ($user->exists && !$user->price_per_class)<p class="hint">Not set yet. Set it before this student pays.</p>@endif
             <x-input-error :messages="$errors->get('price_per_class')" />
         </div>
 
@@ -87,7 +96,7 @@
         <label class="chk full">
             <input type="hidden" name="send_email" value="0">
             <input type="checkbox" name="send_email" value="1" checked >
-            Email the login ID and a temporary password now
+            Also email the login (only if an email address is entered)
         </label>
     @endif
 </div>
