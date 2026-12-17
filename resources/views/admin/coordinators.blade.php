@@ -32,8 +32,7 @@
         <div class="form-grid">
             <div class="field"><x-input-label for="name" value="Full name" /><x-text-input id="name" name="name" :value="old('name')" required /><x-input-error :messages="$errors->get('name')" /></div>
             <div class="field"><x-input-label for="email" value="Email" /><x-text-input id="email" type="email" name="email" :value="old('email')" required /><x-input-error :messages="$errors->get('email')" /></div>
-            <div class="field"><x-input-label for="timezone" value="Time zone" />
-                <select id="timezone" name="timezone" class="in">@foreach ($timezones as $tz => $label)<option value="{{ $tz }}" @selected(old('timezone', 'Asia/Kolkata') === $tz)>{{ $label }}</option>@endforeach</select></div>
+            <div class="field"><x-input-label for="tz_fixed" value="Time zone" /><input class="in" id="tz_fixed" value="India (IST)" disabled></div>
         </div>
         <div style="display:flex;justify-content:flex-end"><button class="btn btn-p">Add coordinator</button></div>
     </form>

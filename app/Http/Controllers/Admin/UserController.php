@@ -23,14 +23,21 @@ class UserController extends Controller
         'America/Vancouver' => 'Vancouver (Pacific)',
         'America/Edmonton' => 'Edmonton (Mountain)',
         'America/Winnipeg' => 'Winnipeg (Central)',
+        'America/Regina' => 'Regina (Saskatchewan)',
         'America/Halifax' => 'Halifax (Atlantic)',
+        'America/St_Johns' => "St. John's (Newfoundland)",
         'America/New_York' => 'New York (Eastern)',
         'America/Chicago' => 'Chicago (Central)',
         'America/Denver' => 'Denver (Mountain)',
+        'America/Phoenix' => 'Phoenix (Arizona)',
         'America/Los_Angeles' => 'Los Angeles (Pacific)',
+        'America/Anchorage' => 'Anchorage (Alaska)',
+        'Pacific/Honolulu' => 'Honolulu (Hawaii)',
         'Europe/London' => 'London',
         'Australia/Sydney' => 'Sydney',
         'Australia/Melbourne' => 'Melbourne',
+        'Australia/Brisbane' => 'Brisbane',
+        'Australia/Adelaide' => 'Adelaide',
         'Australia/Perth' => 'Perth',
         'Asia/Kolkata' => 'India (IST)',
     ];
@@ -130,7 +137,7 @@ class UserController extends Controller
 
         $input = $request->validate([
             'amount' => ['required', 'numeric', 'min:0.01'],
-            'method' => ['required', Rule::in(['Bank transfer', 'Interac e-Transfer', 'Cash', 'UPI', 'Other'])],
+            'method' => ['required', Rule::in(['Bank transfer', 'Interac e-Transfer', 'Cash', 'Other'])],
             'note' => ['nullable', 'string', 'max:255'],
         ]);
 
@@ -194,6 +201,11 @@ class UserController extends Controller
         $role = $existing?->role ?? $request->input('role');
         $isStudent = $role === User::ROLE_STUDENT;
 
+        // Teachers (and coordinators) always work in India time. Students pick their own.
+        if (!$isStudent) {
+            $request->merge(['timezone' => 'Asia/Kolkata']);
+        }
+
         // Tidy what was typed: email lower case, login ID in the same style as at sign-in.
         $request->merge([
             'email' => filled($request->input('email')) ? strtolower(trim($request->input('email'))) : null,
@@ -210,7 +222,7 @@ class UserController extends Controller
             'country' => [$isStudent ? 'required' : 'nullable', Rule::in(array_keys(self::COUNTRIES))],
             'grade' => ['nullable', 'string', 'max:20'],
             'subjects' => ['nullable', 'string', 'max:190'],
-            'currency' => [$isStudent ? 'required' : 'nullable', Rule::in(['USD', 'CAD', 'INR'])],
+            'currency' => [$isStudent ? 'required' : 'nullable', Rule::in(['USD', 'CAD'])],
             'price_per_class' => [$isStudent && !$existing ? 'required' : 'nullable', 'numeric', 'min:0.01', 'max:100000'],
             'teacher_id' => ['nullable', Rule::exists('users', 'id')->where('role', User::ROLE_TEACHER)],
             'opening_classes' => ['nullable', 'integer', 'min:0', 'max:1000'],

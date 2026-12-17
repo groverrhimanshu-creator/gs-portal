@@ -6,19 +6,14 @@ use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
 {
-    /**
-     * Register any application services.
-     */
     public function register(): void
     {
         //
     }
 
-    /**
-     * Bootstrap any application services.
-     */
     public function boot(): void
     {
-        //
+        // Dates in the app follow the business's own time, set in config/rentstock.php.
+        date_default_timezone_set(config('rentstock.timezone'));
     }
 }

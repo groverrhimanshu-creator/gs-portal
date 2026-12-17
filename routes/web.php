@@ -11,10 +11,12 @@ use App\Http\Controllers\Admin\ScheduleImportController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Auth\ForcePasswordController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\EtransferReceiptController;
 use App\Http\Controllers\HomeworkFileController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Student\BillingController;
 use App\Http\Controllers\Student\ClassController as StudentClass;
+use App\Http\Controllers\Student\EtransferController;
 use App\Http\Controllers\Student\HomeworkController as StudentHomework;
 use App\Http\Controllers\Student\RecordingController;
 use App\Http\Controllers\StripeWebhookController;
@@ -36,6 +38,9 @@ Route::middleware('auth')->group(function () {
     // First sign-in with a temporary password
     Route::get('/set-password', [ForcePasswordController::class, 'show'])->name('password.force');
     Route::post('/set-password', [ForcePasswordController::class, 'update'])->name('password.force.update');
+
+    // e-Transfer receipts (checked per person inside the controller)
+    Route::get('/etransfer/{etransfer}/receipt', EtransferReceiptController::class)->name('etransfer.receipt');
 
     // Homework files (checked per person inside the controller)
     Route::get('/homework/{homework}/file/{kind}', HomeworkFileController::class)->name('homework.file');
@@ -64,6 +69,9 @@ Route::middleware('auth')->group(function () {
             Route::get('/people/import/template', [PeopleImportController::class, 'template'])->name('people.import.template');
             Route::post('/people/import', [PeopleImportController::class, 'preview'])->name('people.import.preview');
             Route::post('/people/import/confirm', [PeopleImportController::class, 'confirm'])->name('people.import.confirm');
+
+            Route::post('/etransfers/{etransfer}/approve', [PaymentController::class, 'approve'])->name('etransfers.approve');
+            Route::post('/etransfers/{etransfer}/reject', [PaymentController::class, 'reject'])->name('etransfers.reject');
 
             Route::get('/coordinators', [CoordinatorController::class, 'index'])->name('coordinators.index');
             Route::post('/coordinators', [CoordinatorController::class, 'store'])->name('coordinators.store');
@@ -119,6 +127,7 @@ Route::middleware('auth')->group(function () {
 
         Route::get('/billing', [BillingController::class, 'index'])->name('billing.index');
         Route::post('/billing/checkout', [BillingController::class, 'checkout'])->name('billing.checkout');
+        Route::post('/billing/etransfer', [EtransferController::class, 'store'])->name('billing.etransfer');
         Route::get('/billing/success', [BillingController::class, 'success'])->name('billing.success');
     });
 });

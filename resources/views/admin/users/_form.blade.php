@@ -27,15 +27,25 @@
         <x-text-input id="phone" name="phone"  :value="$f('phone')" />
     </div>
 
-    <div class="field">
-        <x-input-label for="timezone" value="Time zone" />
-        <select id="timezone" name="timezone" class="in">
-            @foreach ($timezones as $tz => $label)
-                <option value="{{ $tz }}" @selected($f('timezone', 'Asia/Kolkata') === $tz)>{{ $label }}</option>
-            @endforeach
-        </select>
-        <x-input-error :messages="$errors->get('timezone')" />
-    </div>
+    @if ($isStudent)
+        <div class="field">
+            <x-input-label for="timezone" value="Student's time zone" />
+            <select id="timezone" name="timezone" class="in" required>
+                @unless ($user->exists)<option value="">Select the student's time zone</option>@endunless
+                @foreach ($timezones as $tz => $label)
+                    <option value="{{ $tz }}" @selected($f('timezone', '') === $tz)>{{ $label }}</option>
+                @endforeach
+            </select>
+            <p class="hint">Class times are shown to the student in this time zone.</p>
+            <x-input-error :messages="$errors->get('timezone')" />
+        </div>
+    @else
+        <div class="field">
+            <x-input-label for="tz_fixed" value="Time zone" />
+            <input class="in" id="tz_fixed" value="India (IST), the same for every teacher" disabled>
+            <input type="hidden" name="timezone" value="Asia/Kolkata">
+        </div>
+    @endif
 
     @if ($isStudent)
         <div class="field">
@@ -55,8 +65,8 @@
         <div class="field">
             <x-input-label for="currency" value="Currency" />
             <select id="currency" name="currency" class="in">
-                @foreach (['USD', 'CAD', 'INR'] as $c)
-                    <option value="{{ $c }}" @selected($f('currency', 'USD') === $c)>{{ $c }}</option>
+                @foreach (['USD', 'CAD'] as $c)
+                    <option value="{{ $c }}" @selected($f('currency', 'CAD') === $c)>{{ $c }}</option>
                 @endforeach
             </select>
         </div>

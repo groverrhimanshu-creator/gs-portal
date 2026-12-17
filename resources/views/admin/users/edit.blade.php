@@ -17,7 +17,7 @@
             @csrf
             <div>
                 <h2 style="font-size:17px;font-weight:700">Record manual payment</h2>
-                <p class="muted" style="margin:4px 0 0;font-size:13px">Cash, bank transfer, e-Transfer or UPI. Classes added = amount ÷ price per class, e.g. 130 ÷ 13 = 10.</p>
+                <p class="muted" style="margin:4px 0 0;font-size:13px">Cash, bank transfer or e-Transfer. (Students in Canada can also submit e-Transfers themselves; approve those on the Payments page.) Classes added = amount ÷ price per class, e.g. 130 ÷ 13 = 10.</p>
             </div>
             <div class="form-grid" style="grid-template-columns:repeat(3,minmax(0,1fr))">
                 <div class="field">
@@ -28,7 +28,7 @@
                 <div class="field">
                     <x-input-label for="method" value="Method" />
                     <select id="method" name="method" class="in">
-                        @foreach (['Bank transfer', 'Interac e-Transfer', 'Cash', 'UPI', 'Other'] as $m)
+                        @foreach (['Bank transfer', 'Interac e-Transfer', 'Cash', 'Other'] as $m)
                             <option @selected(old('method') === $m)>{{ $m }}</option>
                         @endforeach
                     </select>

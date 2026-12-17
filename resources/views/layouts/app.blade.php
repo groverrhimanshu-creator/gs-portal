@@ -2,6 +2,10 @@
     $title = $attributes->get('title');
     $subtitle = $attributes->get('subtitle');
     $u = auth()->user();
+    $pendingEt = 0;
+    if ($u->role === 'admin') {
+        try { $pendingEt = \App\Models\EtransferPayment::where('status', 'pending')->count(); } catch (\Throwable $e) { $pendingEt = 0; }
+    }
     $onUsers = request()->routeIs('admin.users.*');
     $teacherTab = request('tab') === 'teachers' || request('role') === 'teacher' || (request()->routeIs('admin.users.edit') && optional(request()->route('user'))->role === 'teacher');
     $nav = match ($u->role) {
@@ -18,7 +22,7 @@
                 ['label' => 'Upload schedule', 'href' => route('admin.schedule.import'), 'on' => request()->routeIs('admin.schedule.import*')],
             ]],
             ['label' => 'Homework', 'icon' => 'book', 'href' => route('admin.homework.index'), 'on' => request()->routeIs('admin.homework.*')],
-            ['label' => 'Payments', 'icon' => 'card', 'href' => route('admin.payments.index'), 'on' => request()->routeIs('admin.payments.*')],
+            ['label' => 'Payments' . ($pendingEt ? ' (' . $pendingEt . ')' : ''), 'icon' => 'card', 'href' => route('admin.payments.index'), 'on' => request()->routeIs('admin.payments.*')],
             ['label' => 'Reports', 'icon' => 'chart', 'href' => route('admin.reports.index'), 'on' => request()->routeIs('admin.reports.*')],
             ...($u->isHead() ? [['label' => 'Coordinators', 'icon' => 'user', 'href' => route('admin.coordinators.index'), 'on' => request()->routeIs('admin.coordinators.*')]] : []),
         ],

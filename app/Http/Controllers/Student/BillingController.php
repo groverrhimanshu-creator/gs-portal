@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Student;
 
 use App\Http\Controllers\Controller;
 use App\Models\BalanceEntry;
+use App\Models\EtransferPayment;
 use App\Services\StripeService;
 use Illuminate\Http\Request;
 
@@ -15,6 +16,7 @@ class BillingController extends Controller
 
         return view('student.billing', [
             'entries' => BalanceEntry::where('student_id', $me->id)->latest()->limit(50)->get(),
+            'etransfers' => EtransferPayment::where('student_id', $me->id)->latest()->limit(10)->get(),
         ]);
     }
 

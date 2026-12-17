@@ -17,7 +17,6 @@ class CoordinatorController extends Controller
     {
         return view('admin.coordinators', [
             'coordinators' => User::where('role', User::ROLE_ADMIN)->orderByDesc('is_head')->orderBy('name')->get(),
-            'timezones' => UserController::TIMEZONES,
         ]);
     }
 
@@ -27,14 +26,13 @@ class CoordinatorController extends Controller
         $data = $request->validate([
             'name' => ['required', 'string', 'max:120'],
             'email' => ['required', 'email', 'max:190', 'unique:users,email'],
-            'timezone' => ['required', 'in:' . implode(',', array_keys(UserController::TIMEZONES))],
         ]);
 
         $password = PeopleSheet::tempPassword();
         $user = User::create([
             'name' => $data['name'], 'email' => $data['email'], 'username' => User::makeUsername($data['name']),
             'password' => $password, 'must_change_password' => true, 'role' => User::ROLE_ADMIN, 'is_head' => false,
-            'timezone' => $data['timezone'], 'email_verified_at' => now(), 'is_active' => true,
+            'timezone' => 'Asia/Kolkata', 'email_verified_at' => now(), 'is_active' => true,
         ]);
 
         $sent = $this->mail($user, $password);
