@@ -1,7 +1,15 @@
 <?php
 
+use Illuminate\Foundation\Inspiring;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
 
-// Payment reminders: every day at 9 in the morning, send the reminders that are due today.
-// To run this, the server needs ONE job that calls "php artisan schedule:run" every minute (see INSTALL.txt).
-Schedule::command('reminders:send')->dailyAt('09:00');
+Artisan::command('inspire', function () {
+    $this->comment(Inspiring::quote());
+})->purpose('Display an inspiring quote');
+
+// ---- The Learning Solutions: automatic emails ----
+// These run only while the scheduler is running (see README-WEEK5.md).
+Schedule::command('classes:send-reminders')->everyFiveMinutes()->withoutOverlapping();
+Schedule::command('classes:check-no-shows')->everyMinute()->withoutOverlapping();
+Schedule::command('payments:send-reminders')->dailyAt('13:00'); // server time (UTC): 8 am Toronto, 6:30 pm India

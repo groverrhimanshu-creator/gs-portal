@@ -19,7 +19,7 @@ class ClassSession extends Model
 
     protected $fillable = [
         'student_id', 'teacher_id', 'subject', 'starts_at', 'duration_minutes', 'status',
-        'meet_link', 'calendar_event_id', 'teacher_joined_at', 'student_joined_at',
+        'meet_link', 'recording_url', 'calendar_event_id', 'teacher_joined_at', 'student_joined_at',
         'completed_at', 'completed_by', 'created_by',
     ];
 
