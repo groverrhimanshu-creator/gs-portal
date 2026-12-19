@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\CoordinatorController;
+use App\Http\Controllers\Admin\FeedbackController;
 use App\Http\Controllers\Admin\HomeController as AdminHome;
 use App\Http\Controllers\Admin\HomeworkController as AdminHomework;
 use App\Http\Controllers\Admin\PaymentController;
@@ -10,6 +11,7 @@ use App\Http\Controllers\Admin\ScheduleController;
 use App\Http\Controllers\Admin\ScheduleImportController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Auth\ForcePasswordController;
+use App\Http\Controllers\ClassFeedbackController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EtransferReceiptController;
 use App\Http\Controllers\HomeworkFileController;
@@ -83,6 +85,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
         Route::get('/reports/export', [ReportController::class, 'export'])->name('reports.export');
         Route::get('/homework', [AdminHomework::class, 'index'])->name('homework.index');
+        Route::get('/feedback', [FeedbackController::class, 'index'])->name('feedback.index');
 
         // Schedule (static paths first so they are not read as {class})
         Route::get('/schedule', [ScheduleController::class, 'index'])->name('schedule.index');
@@ -106,6 +109,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/classes/{class}/join', [TeacherClass::class, 'join'])->name('classes.join');
         Route::post('/classes/{class}/complete', [TeacherClass::class, 'complete'])->name('classes.complete');
         Route::post('/classes/{class}/recording', [TeacherClass::class, 'recording'])->name('classes.recording');
+        Route::post('/classes/{class}/feedback', [ClassFeedbackController::class, 'store'])->name('feedback.store');
 
         Route::get('/performance', PerformanceController::class)->name('performance');
         Route::get('/homework', [TeacherHomework::class, 'index'])->name('homework.index');
@@ -119,6 +123,7 @@ Route::middleware('auth')->group(function () {
     Route::middleware(EnsureRole::class . ':student')->prefix('student')->name('student.')->group(function () {
         Route::get('/', [StudentClass::class, 'index'])->name('dashboard');
         Route::post('/classes/{class}/join', [StudentClass::class, 'join'])->name('classes.join');
+        Route::post('/classes/{class}/feedback', [ClassFeedbackController::class, 'store'])->name('feedback.store');
 
         Route::get('/homework', [StudentHomework::class, 'index'])->name('homework.index');
         Route::post('/homework/school', [StudentHomework::class, 'school'])->name('homework.school');

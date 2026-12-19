@@ -37,6 +37,7 @@
                             <div class="muted" style="font-size:13px">with {{ $c->teacher->name }} · student time {{ $c->startsFor($c->student)->format('H:i') }}</div>
                         </div>
                         <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">
+                            <x-resched :c="$c" :viewer="$me" />
                             @if ($c->status !== 'cancelled')<span class="pill {{ $tb[0] }}">Teacher: {{ $tb[1] }}</span>@endif
                             <span class="pill {{ $sb[0] }}">{{ $sb[1] }}</span>
                         </div>

@@ -23,6 +23,7 @@
             ]],
             ['label' => 'Homework', 'icon' => 'book', 'href' => route('admin.homework.index'), 'on' => request()->routeIs('admin.homework.*')],
             ['label' => 'Payments' . ($pendingEt ? ' (' . $pendingEt . ')' : ''), 'icon' => 'card', 'href' => route('admin.payments.index'), 'on' => request()->routeIs('admin.payments.*')],
+            ['label' => 'Feedback', 'icon' => 'check', 'href' => route('admin.feedback.index'), 'on' => request()->routeIs('admin.feedback.*')],
             ['label' => 'Reports', 'icon' => 'chart', 'href' => route('admin.reports.index'), 'on' => request()->routeIs('admin.reports.*')],
             ...($u->isHead() ? [['label' => 'Coordinators', 'icon' => 'user', 'href' => route('admin.coordinators.index'), 'on' => request()->routeIs('admin.coordinators.*')]] : []),
         ],

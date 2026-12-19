@@ -13,6 +13,13 @@
         <x-stat label="Late joins" :value="$lateCount" note="After the grace period" icon="clock" tone="red" />
     </div>
 
+    @if ($pendingFeedback > 0)
+        <div class="banner warn">
+            <x-icon name="alert" />
+            <div><b>{{ $pendingFeedback }} completed {{ str('class')->plural($pendingFeedback) }} waiting for your feedback.</b> Rate each class in "Recent completed classes" below.</div>
+        </div>
+    @endif
+
     @foreach ([["Today's classes", $today, 'Nothing scheduled today.'], ['Coming up (next 14 days)', $upcoming, 'No upcoming classes.']] as [$heading, $list, $emptyText])
         <section class="card" style="padding:0">
             <div class="cardhead"><h2>{{ $heading }}</h2></div>
@@ -30,6 +37,7 @@
                             <div class="muted" style="font-size:13px">Student in {{ str_replace('_', ' ', $c->student->timezone) }} · {{ $c->startsFor($c->student)->format('H:i') }} their time</div>
                         </div>
                         <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">
+                            <x-resched :c="$c" :viewer="$me" />
                             <span class="pill {{ $tb[0] }}">{{ $tb[1] }}</span>
                             <span class="pill {{ $sb[0] }}">{{ $sb[1] }}</span>
                         </div>
@@ -64,6 +72,17 @@
                         <input class="in" type="url" name="recording_url" value="{{ $c->recording_url }}" placeholder="https://drive.google.com/..." style="flex:1 1 220px;min-height:40px">
                         <button class="btn btn-s btn-sm" style="min-height:40px">{{ $c->recording_url ? 'Update' : 'Save link' }}</button>
                     </form>
+                    @php
+                        $mine = $c->feedback->firstWhere('user_id', $me->id);
+                    @endphp
+                    <div style="flex:1 1 100%;display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+                        @if ($mine)
+                            <span class="pill ok">Your feedback: {{ $mine->rating }}/5</span>@if ($mine->comment)<span class="muted" style="font-size:13px">{{ $mine->comment }}</span>@endif
+                        @else
+                            <span class="muted" style="font-size:13px;flex:none">Rate this class:</span>
+                            <x-feedback-form :c="$c" :action="route('teacher.feedback.store', $c)" prompt="How did the student do? (optional)" />
+                        @endif
+                    </div>
                 </div>
             @empty
                 <div class="empty">Completed classes will show here.</div>

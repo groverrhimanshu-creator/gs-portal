@@ -25,6 +25,23 @@
         <x-stat label="Your time zone" :value="str_replace('_', ' ', $u->timezone)" note="All class times are shown in this zone" icon="globe" tone="green" />
     </div>
 
+    @if ($toRate->isNotEmpty())
+        <section class="card" style="padding:0">
+            <div class="cardhead"><h2>How was your class?</h2><span class="pill warn">{{ $toRate->count() }} waiting</span></div>
+            <div style="padding:6px 22px 12px">
+                @foreach ($toRate as $c)
+                    <div class="rowline" style="flex-wrap:wrap;align-items:flex-start">
+                        <div style="flex:1 1 190px;min-width:0">
+                            <div style="font-weight:700;font-size:14px">{{ $c->subject }}</div>
+                            <div class="muted" style="font-size:13px">with {{ $c->teacher->name }} · {{ $c->startsFor($u)->format('D d M, H:i') }}</div>
+                        </div>
+                        <x-feedback-form :c="$c" :action="route('student.feedback.store', $c)" prompt="Tell us how it went (optional)" />
+                    </div>
+                @endforeach
+            </div>
+        </section>
+    @endif
+
     <section class="card" style="padding:0">
         <div class="cardhead"><h2>Upcoming classes</h2></div>
         <div style="padding:6px 22px 10px">
@@ -35,7 +52,8 @@
                         <div style="font-weight:700;font-size:14px">{{ $c->subject }}</div>
                         <div class="muted" style="font-size:13px">with {{ $c->teacher->name }}</div>
                     </div>
-                    <div>
+                    <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px">
+                        <x-resched :c="$c" :viewer="$u" :detail="true" />
                         @if ($left <= 0)
                             <button class="btn btn-s btn-sm" disabled title="Renew to join">Join paused</button>
                         @elseif ($c->isJoinable())

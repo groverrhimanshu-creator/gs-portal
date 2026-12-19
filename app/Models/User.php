@@ -78,6 +78,10 @@ class User extends Authenticatable
         if ($found = (clone $q)->where('username', PeopleSheet::loginKey($typed))->first()) {
             return $found;
         }
+        // "test_student" and "test student" both reach "test.student"
+        if ($found = (clone $q)->where('username', PeopleSheet::loginKey(str_replace('_', '.', $typed)))->first()) {
+            return $found;
+        }
         if ($role === self::ROLE_STUDENT && ctype_digit($typed) && ($found = (clone $q)->where('student_code', $typed)->first())) {
             return $found;
         }

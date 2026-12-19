@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
 class ClassSession extends Model
@@ -21,6 +22,7 @@ class ClassSession extends Model
         'student_id', 'teacher_id', 'subject', 'starts_at', 'duration_minutes', 'status',
         'meet_link', 'recording_url', 'calendar_event_id', 'teacher_joined_at', 'student_joined_at',
         'completed_at', 'completed_by', 'created_by',
+        'reschedule_count', 'rescheduled_at', 'original_starts_at',
     ];
 
     protected function casts(): array
@@ -30,6 +32,8 @@ class ClassSession extends Model
             'teacher_joined_at' => 'datetime',
             'student_joined_at' => 'datetime',
             'completed_at' => 'datetime',
+            'rescheduled_at' => 'datetime',
+            'original_starts_at' => 'datetime',
         ];
     }
 
@@ -47,7 +51,12 @@ class ClassSession extends Model
         return $this->starts_at->copy()->timezone($user->timezone ?: 'UTC');
     }
 
+    public function feedback(): HasMany { return $this->hasMany(ClassFeedback::class); }
+
     public function isScheduled(): bool { return $this->status === 'scheduled'; }
+
+    /** True once the time or teacher has been changed after booking. */
+    public function isRescheduled(): bool { return (int) $this->reschedule_count > 0; }
 
     /** True when it is too late for normal changes. */
     public function isLocked(): bool

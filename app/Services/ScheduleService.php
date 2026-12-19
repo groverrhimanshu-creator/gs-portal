@@ -76,6 +76,9 @@ class ScheduleService
     {
         $this->meet->cancel($class); // uses the old calendar_event_id, so it must run first
 
+        // Only a new time or a new teacher counts as "rescheduled" (a subject or length edit does not).
+        $moved = !$class->starts_at->equalTo($start->copy()->utc()) || $class->teacher_id !== $teacher->id;
+
         $class->update([
             'teacher_id' => $teacher->id,
             'subject' => $subject,
@@ -83,7 +86,11 @@ class ScheduleService
             'duration_minutes' => $minutes,
             'calendar_event_id' => null,
             'meet_link' => null,
-        ]);
+        ] + ($moved ? [
+            'reschedule_count' => (int) $class->reschedule_count + 1,
+            'rescheduled_at' => now(),
+            'original_starts_at' => $class->original_starts_at ?: $class->starts_at,
+        ] : []));
         // Reminders must go out again for the new time.
         $class->forceFill(['reminder_24h_sent_at' => null, 'reminder_1h_sent_at' => null, 'no_show_alerted_at' => null])->save();
 

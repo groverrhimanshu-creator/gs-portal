@@ -17,7 +17,15 @@ class ClassController extends Controller
             ->whereRaw('DATE_ADD(starts_at, INTERVAL duration_minutes MINUTE) > ?', [now()->utc()->toDateTimeString()])
             ->orderBy('starts_at')->limit(20)->get();
 
-        return view('student.dashboard', ['upcoming' => $upcoming]);
+        // Classes finished in the last 14 days that this student has not rated yet
+        $toRate = ClassSession::with('teacher')
+            ->where('student_id', $me->id)
+            ->where('status', 'completed')
+            ->where('completed_at', '>=', now()->subDays(14))
+            ->whereDoesntHave('feedback', fn ($q) => $q->where('user_id', $me->id))
+            ->latest('starts_at')->limit(5)->get();
+
+        return view('student.dashboard', ['upcoming' => $upcoming, 'toRate' => $toRate]);
     }
 
     public function join(Request $request, ClassSession $class)

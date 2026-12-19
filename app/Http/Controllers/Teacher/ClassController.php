@@ -18,10 +18,11 @@ class ClassController extends Controller
         $today = (clone $base)->whereBetween('starts_at', [now($me->timezone)->startOfDay()->utc(), now($me->timezone)->endOfDay()->utc()])->orderBy('starts_at')->get();
         $upcoming = (clone $base)->where('starts_at', '>', now($me->timezone)->endOfDay()->utc())->where('starts_at', '<', now()->addDays(14))->orderBy('starts_at')->get();
 
-        $completed = ClassSession::with('student')->where('teacher_id', $me->id)->where('status', 'completed')->latest('starts_at')->limit(10)->get();
+        $completed = ClassSession::with(['student', 'feedback'])->where('teacher_id', $me->id)->where('status', 'completed')->latest('starts_at')->limit(10)->get();
 
         return view('teacher.dashboard', [
             'completed' => $completed,
+            'pendingFeedback' => $completed->filter(fn ($c) => !$c->feedback->contains('user_id', $me->id))->count(),
             'today' => $today,
             'upcoming' => $upcoming,
             'lateCount' => $today->filter(fn ($c) => $c->teacherLateMinutes() > 0)->count(),
